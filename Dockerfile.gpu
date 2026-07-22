@@ -1,0 +1,10 @@
+FROM pytorch/pytorch:2.4.0-cuda12.1-cudnn9-runtime
+WORKDIR /app
+COPY . /app
+# Base image already has a CUDA-enabled torch; --no-deps keeps this install from
+# clobbering it with a CPU wheel, then the rest of the dependency set (which does not
+# include torch itself in a way pip would try to swap) installs normally.
+RUN pip install --no-cache-dir --no-deps -e . && \
+    pip install --no-cache-dir numpy pandas pyyaml scikit-learn scipy matplotlib \
+        "uproot>=5.7" "awkward>=2.9" "pyarrow>=14" "zarr>=3.0" "gcsfs>=2024.6"
+ENTRYPOINT ["python", "scripts/vertex_entrypoint.py"]

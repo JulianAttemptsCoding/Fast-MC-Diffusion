@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.claude/
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Local-only smoke-test data; the real dataset lives in GCS, never in git.
+artifacts/canonical_dev/

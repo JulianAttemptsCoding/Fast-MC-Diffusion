@@ -1,0 +1,12 @@
+{
+  "source": "load_geometry_from_probe_tables",
+  "hcal_stats_csv": "C:\\Users\\Julia\\OneDrive\\Desktop\\coding\\ASIoP\\ML ZDC all 1\\outputs\\hcal_geometry_probe_v1\\tables\\hcal_cell_statistics.csv",
+  "ecal_centers_csv": "C:\\Users\\Julia\\OneDrive\\Desktop\\coding\\ASIoP\\ML ZDC all 1\\outputs\\MC_ROOT_VERTEX_DELIVERY_v3\\cloud_outputs\\tables\\ecal_cell_centers.csv",
+  "n_sentinel_rows_excluded": 64,
+  "measured_hcal_pitch_cm": 5.420777320861816,
+  "n_ganged_channels": 2400,
+  "ganged_fraction": 0.3755868544600939,
+  "geometry_hash": "0a3bfbe890cd180cf074291cadcc57b808c98861656bdad7f2c997d44c8ceec1",
+  "ecal_channels": 400,
+  "hcal_valid_channels": 6390
+}

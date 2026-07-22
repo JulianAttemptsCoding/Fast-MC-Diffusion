@@ -1,0 +1,12 @@
+{
+  "n_events_checked": 1000,
+  "ecal_sentinel_hits": 0,
+  "ecal_sentinel_energy_gev_total": 0.0,
+  "hcal_sentinel_hits": 28086,
+  "hcal_sentinel_energy_gev_total": 16.175261675403828,
+  "hcal_sentinel_energy_gev_mean_per_event": 0.016175261675403826,
+  "canonical_total_visible_energy_gev_sum": 3934.69580078125,
+  "note": "Canonical per-channel totals equal raw hit-level sums with cellID=-100 hits dropped and same-channel repeat hits summed (this ntuple stores multiple hit entries per channel per event; duplicate counts below are expected multi-hit accumulation, not corrupted data -- verified by exact re-derivation, not by trusting the precomputed energySum_hcal branch, which includes -100).",
+  "n_duplicate_ecal_cell_instances": 0,
+  "n_duplicate_hcal_cell_instances": 284126
+}

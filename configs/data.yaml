@@ -1,0 +1,25 @@
+schema_version: 1
+particle: neutron
+p4_order: [E, px, py, pz]
+energy_unit: GeV
+momentum_unit: GeV/c
+position_unit: cm
+time_unit: ns
+energy_semantics: raw_edep  # data-inferred, not human-confirmed; see artifacts/audit/preflight.json
+vertex_mode: fixed  # confirmed: std ~1e-13 across the full 764,940-event file
+vertex_cm_fixed: [-91.74075549722879, -3.0, 3548.890682778745]
+ecal_shape: [400]
+hcal_shape_padded: [64, 100]
+hcal_valid_count: 6390
+target_energy_range_GeV: [50, 250]
+source_energy_range_GeV: [0.94, 300.0]  # confirmed from full-file scan of mcPar_energy
+geant4_version: UNCONFIRMED
+physics_list: "UNCONFIRMED (FTFP_BERT plausible, not verified in data)"
+geometry_hash: "0a3bfbe890cd180cf074291cadcc57b808c98861656bdad7f2c997d44c8ceec1"
+digitization_hash: null  # no digitization convention found; energy_semantics is raw_edep
+gcs_uri: gs://asiop-zdc-1-zdc-reco-us-central1/data/myTree_20251117_765k_0to300GeV_neutron_All.root
+gcs_object_generation: "1783683550292251"
+gcs_object_size_bytes: 25022001408
+tree_name: myTree
+num_events: 764940
+required_unknowns: [geant4_version, physics_list, production_cuts, exact_ganging_pairing_for_true_tile_mode]

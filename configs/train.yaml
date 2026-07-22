@@ -1,0 +1,20 @@
+training:
+  seed: 12345
+  batch_size: 128
+  learning_rate: 0.0002
+  weight_decay: 0.00001
+  gradient_clip: 1.0
+  epochs: 100
+  mixed_precision: bf16
+  kl_warmup_fraction: 0.2
+  loss_weights:
+    profile_nll: 1.0
+    hit_bce: 1.0
+    positive_energy_nll: 1.0
+    kl: 1.0
+    observable: 0.05
+  teacher_forcing:
+    initial_probability: 1.0
+    final_probability: 0.5
+    decay_start_epoch: 10
+    decay_end_epoch: 30

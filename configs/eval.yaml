@@ -1,0 +1,17 @@
+evaluation:
+  energy_edges_GeV: [50, 75, 100, 150, 200, 250]
+  bootstrap_replicates: 1000
+  confidence_level: 0.95
+  thresholds:
+    total_response_relative_bias: 0.01
+    reconstructed_scale_relative_bias: 0.01
+    resolution_relative_difference: 0.05
+    ecal_hcal_fraction_relative_difference: 0.02
+    layer_profile_relative_difference: 0.03
+    hit_multiplicity_relative_difference: 0.05
+    occupancy_absolute_error: 0.01
+    high_level_classifier_auc: 0.58
+    hit_level_classifier_auc: 0.62
+  speed:
+    batch1_speedup_min: 20
+    batched_throughput_speedup_min: 100

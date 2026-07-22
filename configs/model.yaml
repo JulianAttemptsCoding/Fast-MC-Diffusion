@@ -1,0 +1,13 @@
+model:
+  condition_dim: 128
+  latent_dim: 16
+  ecal_width: 64
+  hcal_width: 128
+  edge_width: 64
+  message_blocks: 4
+  dirichlet_components: 3
+  previous_layers: 1  # only the immediately preceding layer is currently wired through prev_energy/GRU state; K=1,3,5 ablation still open
+  profile_distribution: alr_logistic_normal  # implemented: additive-log-ratio simplex coordinates, see profile_flow.py
+  production_upgrade: conditional_spline_flow  # still open: current profile is a diagonal Gaussian in ALR space, not a full flow
+  positive_energy_distribution: mixture_dirichlet  # implemented: K=3-component mixture-Dirichlet over active-cell fractions, see mixture_dirichlet.py
+  latent_prior_posterior: learned_conditional_gaussian  # implemented per-layer conditional prior/posterior VAE with KL term, see model.py/losses.gaussian_kl

@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zdc-fastmc"
+version = "0.2.0"
+description = "Physics-conditioned layerwise hurdle graph fast simulation for a neutron ZDC"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "pyyaml>=6.0",
+  "torch>=2.2",
+  "scikit-learn>=1.4",
+  "scipy>=1.11",
+  "matplotlib>=3.8",
+  "uproot>=5.7",
+  "awkward>=2.9",
+  "pyarrow>=14",
+  "zarr>=3.0",
+  "gcsfs>=2024.6",
+]
+
+[project.scripts]
+zdc-fastmc-train = "zdc_fastmc.train:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10"]
+cloud = ["google-cloud-aiplatform>=1.60", "google-cloud-storage>=2.16"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+ignore = ["E701", "E702"]

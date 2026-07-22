@@ -1,0 +1,36 @@
+{
+  "generated_utc": "2026-07-16T00:00:00Z",
+  "supersedes_fields_in": "artifacts/audit/preflight.json",
+  "corrections": {
+    "ganging_and_physical_tile_labels": {
+      "previous_status": "BLOCKED - requires external documentation",
+      "corrected_status": "RESOLVED - recoverable from hit-level position variance, not a hard blocker",
+      "evidence": [
+        "A full-dataset (764,940 events, 1,328,832,592 HCAL hits) per-(layer,cell) aggregation shows recorded hit position is NOT always a fixed point: ~62% of channels have exactly zero position variance (clean, single physical hex tile); ~38% (2,400 of 6,390 channels, confirmed exactly: n_ganged_channels=2400, ganged_fraction=0.3756) are exactly bimodal -- the position reported per-hit depends on which of 2 adjacent physical hex tiles was actually hit that event, one lattice step apart (distance = pitch = 5.4213 cm).",
+        "This directly gives the per-channel ganged flag: is_ganged = (x_std > 1e-3 cm) OR (y_std > 1e-3 cm), computed per (layer,cell) from all-hit aggregated statistics -- implemented in geometry.py:load_geometry_from_probe_tables, consuming hcal_cell_statistics.csv (full-scan output, one row per (layer,cell): hits, x/y/z mean+std+min+max) and ecal_cell_centers.csv (400 rows, exact centroid per ECAL cellID).",
+        "Cross-validated: measured hex pitch from this table (5.4208-5.4213 cm depending on method) matches configs/geometry.yaml's declared 5.4213 cm to 4 significant figures; layer pitch 2.49 cm matches exactly; ganged-channel count (2,400) matches the source analysis's independently reported figure exactly.",
+        "The exact identity of which two physical tiles are ganged under a given channel (vs. just 'this channel is ganged, centroid X') requires resolving the 2-point mixture (x_mean +/- x_std for single-axis spread, or a lattice-consistency check for the ~1,796/2,400 channels with spread on both axes) -- NOT required for readout-mode training (the only supported mode per constraint #10; the model conditions on/generates the recorded per-channel centroid, exactly matching what the real electronics does), but WOULD be required if true-physics tile mode were ever attempted. That mode remains unsupported, per the original conclusion -- only the 'is this channel ganged, and what are its recorded second moments' fact was wrongly marked unrecoverable."
+      ],
+      "geometry_hash": "0a3bfbe890cd180cf074291cadcc57b808c98861656bdad7f2c997d44c8ceec1",
+      "cached_at": "artifacts/audit/geometry.npz"
+    },
+    "geometry_derivation_methodology_correction": {
+      "issue": "My first-pass geometry derivation (geometry.py:derive_geometry_from_root, scan-and-take-first-observed-position) silently mishandled ganged channels: for a ganged channel it would record whichever of the two physical-tile positions happened to be scanned first, not a true centroid, and it carried no ganged flag at all.",
+      "fix": "Replaced as the canonical geometry source with load_geometry_from_probe_tables, which consumes pre-aggregated all-hit mean/std statistics (mean is the true energy-agnostic average across every hit ever recorded at that channel, matching what the real ganged-channel electronics reports) and derives the ganged flag from the std. The flawed cache (artifacts/audit/geometry_cache.npz) was deleted; artifacts/audit/geometry.npz is now the single authoritative geometry artifact.",
+      "verification": "Re-ran the Gate B 10,000-event data audit against the new geometry: all checks still pass (exact_cell_counts, layer64_padding_exact_zero, split_disjointness, vertex_fixed, finite/nonnegative/unique-ID checks) -- confirms the correction did not regress the canonical conversion pipeline."
+    },
+    "hcal_layer_count_discrepancy_resolved": {
+      "issue": "An early external analysis (fast_mc_input_contract_v3.json, same underlying dataset) reported 'layers: 65' and 'position_conflicts: 665613', with a recommendation not to trust a fixed grid at all.",
+      "resolution": "That was a decode bug (integer key packing wrapped for negative cellID=-100, aliasing it into a fake 'layer 0'), independently identified and fixed in a later full-scan job (docs/HCAL_GEOMETRY_PROBE_RESULTS.md, corroborated directly against the raw file: hcal_LayerID takes values 1-64 only, for all 1,328,832,592 hits, 0 out of range). My own independent finding (64 layers, 90 valid channels in layer 64) was correct and is retained.",
+      "action": "No change needed to my existing HCAL_LAYERS=64 / HCAL_LAYER64_INVALID_NATIVE_IDS constants in schema.py -- both independently confirmed."
+    }
+  },
+  "still_blocked_unchanged": [
+    "geant4_version",
+    "physics_list",
+    "production_cuts_and_random_seed_provenance",
+    "reference_geant4_timing_benchmark",
+    "exact digitization/noise/threshold convention (energy_semantics=raw_edep remains data-inferred, not human-confirmed)"
+  ],
+  "note_on_source": "This correction was made possible by discovering an independent, more thorough full-dataset geometry analysis in a sibling local repository (C:\\Users\\Julia\\OneDrive\\Desktop\\coding\\ASIoP\\ML ZDC all 1, a different, git-tracked project implementing hit-level neutron reconstruction, not this project's generative FastMC). Its geometry tables were verified against the raw ROOT file independently (matching pitch, layer count, channel count, ganged count) before being trusted, not adopted at face value. Its reconstruction-model code is still not reused in this repository (see external_artifact_discovery in the original preflight.json) -- only the geometry probe's raw per-channel statistics tables, which are objective full-scan measurements, not model outputs."
+}

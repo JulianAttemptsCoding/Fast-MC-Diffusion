@@ -1,0 +1,146 @@
+{
+  "generated_utc": "2026-07-16T00:00:00Z",
+  "repo_state": {
+    "git_commits": 0,
+    "note": "Entire repository (scaffold, docs, configs, src, tests) is currently untracked/uncommitted. No git history exists to audit."
+  },
+  "gate_a_repo_and_physics_utilities": {
+    "install": "PASS (pip install -e .[dev], Python 3.13.1)",
+    "lint": "PASS after fix (ruff found 1 E741 ambiguous-variable-name in geometry.py:81, fixed; also migrated pyproject.toml [tool.ruff].ignore to [tool.ruff.lint].ignore to remove deprecation warning)",
+    "typecheck": "PASS (mypy, 15 source files, no issues)",
+    "test": "PASS (8/8 pytest)",
+    "validate_repo": "PASS",
+    "smoke_train": "PASS (scripts/smoke_train.py: all loss components finite: total=1.15e8, profile_nll=4.84e6, hit_bce=1.49, positive_energy_nll=1.10e8, observable=0.0 -- large magnitude is expected/meaningless, synthetic random cell energies used only to prove gradients flow)"
+  },
+  "data_source": {
+    "gcs_uri": "gs://asiop-zdc-1-zdc-reco-us-central1/data/myTree_20251117_765k_0to300GeV_neutron_All.root",
+    "size_bytes": 25022001408,
+    "crc32c": "lCVUvQ==",
+    "generation": "1783683550292251",
+    "access_method": "remote streaming via uproot+gcsfs (file NOT downloaded locally; local disk had only 9.1GB free, insufficient for the 23.3GB file)",
+    "tree_name": "myTree",
+    "num_entries": 764940
+  },
+  "resolved": {
+    "event_schema": {
+      "status": "RESOLVED",
+      "evidence": "Directly enumerated all 39 branches in myTree via uproot.",
+      "branches": [
+        "ecal_cellID (vector<int32>)", "ecal_energy (vector<double>)", "ecal_posX/Y/Z (vector<double>)",
+        "hcal_cellID (vector<int32>)", "hcal_LayerID (vector<int32>)", "hcal_energy (vector<double>)", "hcal_posX/Y/Z (vector<double>)",
+        "mcPar_PDG, mcPar_mass, mcPar_momX/Y/Z, mcPar_mom, mcPar_energy (vector, len==1 always: single primary neutron per event)",
+        "mcPar_vtxX/Y/Z (vector, len==1, constant across entire sampled file span: fixed vertex)",
+        "mcPar_theta, mcPar_phi (vector, len==1, derived direction angles, degrees)",
+        "mcPar_endPX/Y/Z (vector, len==1) -- magnitude analysis shows these are END POSITION (mm scale, ~vtx scale), NOT end momentum despite the name; likely primary-track termination point (first hard interaction), variable path length observed (22-92 cm sampled)",
+        "mcPar_momEPX/Y/Z, mcPar_momEP, mcPar_energyEP, mcPar_thetaEP, mcPar_phiEP -- mostly zero/unpopulated in sampled events (~1-1.5% nonzero); purpose not yet determined, not required for the core contract",
+        "energySum_ecal, energySum_hcal, energySum_ZDC (vector len==1, precomputed aggregate) -- energySum_ecal exactly equals sum(ecal_energy); energySum_hcal exactly equals sum(hcal_energy) INCLUDING cellID=-100 entries (diff ~1e-14), NOT equal when -100 entries excluded (diff up to ~1.45 GeV in a 20k sample) -- see energy_sentinel_leakage below",
+        "energyRatio_ecal, energyRatio_hcal, energyRatio_ZDC, energyRatio_ecal_emax -- precomputed, not yet cross-validated"
+      ],
+      "no_event_id_branch": "There is no explicit event_id/eventNumber branch. Event identity must use the TTree entry index (0..764939). The external prior pipeline (see external_artifact_discovery) found 7,628 apparent duplicate events across 15 'detector fingerprint' groups out of 764,940 -- worth independently reproducing before finalizing the split."
+    },
+    "vertex_mode": {
+      "status": "RESOLVED: FIXED",
+      "evidence": "mcPar_vtxX/Y/Z sampled at file start, middle, and end (5000 events each region): std ~1e-13 (floating point noise only), identical mean (-917.4076, -30.0, 35488.9068) [raw units, mm] across the whole file span."
+    },
+    "energy_semantics_truth": {
+      "status": "RESOLVED: total energy (not kinetic)",
+      "evidence": "Cross-referenced against mass-shell equation externally by the prior GCS artifact (schema.lock.yaml): median relative residual 2.48e-12 for 'total' hypothesis vs a competing hypothesis with 93M-times-worse residual score. Independently spot-checked: mcPar_mass ~ 0.9395654 GeV matches NEUTRON_MASS_GEV in physics.py to 8 significant figures."
+    },
+    "energy_semantics_cell_hits": {
+      "status": "RESOLVED: raw_edep (not digitized_readout, not calibrated_energy)",
+      "evidence": "Smallest nonzero ecal_energy values in an 8000-event sample are O(1e-13) GeV with no clean quantization grid (values are continuous doubles, consistent with raw Geant4 SD energy-deposit accumulation and float rounding noise, not ADC-scale digitization steps). Sampling fraction (energySum_ZDC / mcPar_energy) is very low: mean 2.9-3.1%, median ~1.85%, heavily right-skewed, consistent with raw active-material energy deposit in a sampling calorimeter (not calibrated/compensated energy, which would center near 1.0)."
+    },
+    "position_units_and_frame": {
+      "status": "RESOLVED",
+      "evidence": "Raw posX/Y/Z are in mm in a GLOBAL coordinate frame (scale factor 0.1 to cm). A local detector frame (origin + 3 orthonormal-ish axis vectors) transforms global hit positions into ECAL/HCAL-local coordinates. Independently re-derived and verified: after transform, ECAL cell centroids span x in [-27.3,30.3] cm, y in [-30.3,27.3] cm (consistent with a 60x60cm face); HCAL valid channel centroids span x in [-28.7,31.3] cm, y in [-31.9,28.4] cm, z in [8.08,165.9] cm (consistent with nominal HCAL volume ~65x60x163 cm). Cross-validated independently against embedded ROOT histogram axis ranges (h3_ecalHitPos: x in [-1230,-570]mm, y in [-330,330]mm, z in [35710,35740]mm -- consistent with the same global-to-local transform).",
+      "open_discrepancy": "My independently-recomputed ECAL local z range from cell-centroid dedup was narrow (+/-0.5cm) vs a wider +/-3.5cm figure recorded by the external prior artifact's schema.lock.yaml (ecal_z_bounds). Both used the same frame; difference is likely dedup methodology (cell centroid vs full raw-hit population) and does not block Phase 0, but should be re-verified before the geometry table is frozen for production."
+    },
+    "cell_position_stability": {
+      "status": "RESOLVED: geometry is derivable directly from data, no external CSV needed (none exists)",
+      "evidence": "For fixed (layerID, cellID), posX/Y/Z are EXACTLY constant (std=0.0 to float64 precision) across 1,900-3,700 independent hit occurrences sampled at 3 different channels (ECAL cellID 200; HCAL layer 1 cellID 5; HCAL layer 32 cellID 50). This confirms the position branches encode a fixed per-channel readout centroid, not a per-hit MC position -- the exact channel geometry table (which one_shot_prompt.md requires and data/geometry/README.txt says does not exist as a separate file) can and must be derived by scanning unique (subsystem, layerID, cellID) -> (x,y,z) once over the full dataset."
+    },
+    "ecal_channel_count_and_ordering": {
+      "status": "RESOLVED",
+      "evidence": "ecal_cellID observed range [0,399], exactly 400 unique values, cellID=-100 never appears in the ECAL branch (0 occurrences in a 20k-event sample). cellID is therefore directly usable as the canonical flat index 0-399; no separate flattening-order lookup needed."
+    },
+    "hcal_channel_count_layers_1_63": {
+      "status": "RESOLVED",
+      "evidence": "hcal_cellID within layers 1-63 ranges [-100,99] with exactly 101 unique values (100 real channels 0-99, plus sentinel -100). Matches plan.md spec of 100 channels/layer exactly."
+    },
+    "hcal_channel_count_layer_64": {
+      "status": "RESOLVED, with a correction to plan.md's simplified description",
+      "evidence": "Layer 64 (raw hcal_LayerID==64) has exactly 90 real, non-sentinel cellIDs. The missing 10 (of the 0-99 range) are NOT the trailing slots [90..99] as one_shot_prompt.md's simplified phrasing implies -- they are every cellID that is a multiple of 10: {0,10,20,30,40,50,60,70,80,90}, confirmed exhaustively over a 15,000-event sample (all 90 valid IDs recovered, deterministic across the sample). The [64,100] canonical padded tensor contract itself is unaffected (we choose the padding layout), but the RAW-cellID-to-CANONICAL-slot mapping for layer 64 must be an explicit per-layer lookup table, not an identity map."
+    },
+    "hcal_layer_indexing": {
+      "status": "RESOLVED",
+      "evidence": "Raw hcal_LayerID range is [1,64] (1-indexed), not [0,63]. Canonical array index = raw_LayerID - 1."
+    },
+    "sentinel_cellid_minus_100_semantics": {
+      "status": "RESOLVED, with an important physics caveat (energy_sentinel_leakage)",
+      "evidence": "cellID=-100 entries occur in HCAL at ~1.6% of all entries (551,537 of ~33.9M flattened entries in a 20k-event sample) and appear in EVERY layer checked (1, 2, 32, 63, 64), not only layer 64. This means -100 is a per-hit 'this Geant4 energy deposit did not land in a valid readout channel' flag (e.g. inter-tile gaps, dead regions), not solely the layer-64 fixed-padding concept. one_shot_prompt.md's instruction to 'drop cellID=-100; it is never a node' is unambiguous and will be followed exactly, but see energy_sentinel_leakage for the physics consequence."
+    },
+    "energy_sentinel_leakage": {
+      "status": "QUANTIFIED, not a blocker, but must be reported in every energy-conservation QA check",
+      "evidence": "cellID=-100 entries carry REAL, nonzero deposited energy (551,537/551,537 nonzero in sample; mean 0.625 MeV, max 0.42 GeV per entry). The precomputed energySum_hcal branch INCLUDES this off-channel energy (matches sum(hcal_energy) including -100 entries to 1e-14; differs from the -100-excluded sum by up to 1.45 GeV in a 20k-event sample). Dropping cellID=-100 per the mandatory contract means our canonical per-channel HCAL target will systematically undercount total deposited energy relative to energySum_hcal/energySum_ZDC by this off-channel fraction. Must be measured precisely (mean/median/tail as % of event energy) in the full Gate-B data audit and disclosed in the model card; not expected to be large based on this sample but not yet proven negligible at the tail."
+    },
+    "ganging_and_physical_tile_labels": {
+      "status": "RESOLVED: readout-mode only is supported; true-tile mode is NOT available",
+      "evidence": "The raw ntuple contains only readout-channel-level branches (hcal_cellID, hcal_LayerID with 90-100 channels/layer). There is no pre-ganging physical-tile-level energy branch anywhere in the 39-branch schema. Per plan.md 2.4 / one_shot_prompt.md constraint #10, true-physics tile generation must NOT be implemented; this is now a confirmed data-driven decision, not a default assumption."
+    }
+  },
+  "blocked": {
+    "geant4_version": {
+      "status": "BLOCKED - requires human/documentation input",
+      "evidence": "Checked TFile title, TTree title ('MyTree'), and all object keys (myTree, h3_ecalHitPos, h2_ecalHitPos2, h2_hcalHitPos2, c3/TCanvas) in the ROOT file itself: no embedded Geant4 version, physics list, or production-cut metadata anywhere. This is not recoverable from the data and must come from the user/supervisor or accompanying simulation documentation/logs."
+    },
+    "physics_list": {
+      "status": "BLOCKED - same as geant4_version",
+      "evidence": "Not present in the ROOT file. plan.md assumes FTFP_BERT as a plausible reference but this is explicitly flagged in RESEARCH_FINAL.md as requiring confirmation, not an assumption to train on."
+    },
+    "production_cuts_and_random_seed_provenance": {
+      "status": "BLOCKED - requires human/documentation input"
+    },
+    "digitization_noise_time_threshold_convention": {
+      "status": "PARTIALLY BLOCKED",
+      "evidence": "Energy semantics resolved as raw_edep (see above), which implies there is likely no digitization/noise/threshold model applied upstream of this ntuple -- but this is an inference from the data's statistical signature, not a documented convention. The hit threshold tau_li for the hurdle/occupancy model must still be explicitly chosen and justified (plan.md 6.3: 'For exact raw deposition, the default is zero with a documented floating-point tolerance') rather than guessed from a paper."
+    },
+    "exact_ganging_map": {
+      "status": "BLOCKED - requires external documentation",
+      "evidence": "Confirmed the raw ntuple has no physical-tile pre-ganging labels (see ganging_and_physical_tile_labels above), and there is no way to derive, from readout-channel data alone, WHICH channels represent 1 vs 2 physical hex tiles (that mapping is a property of the detector's electronics design, not recoverable by inspecting energy or position of the already-ganged channel). Per plan.md 2.3/11's own risk analysis, without this map we can only record ganged-tile COUNT as 'unknown/1' rather than the true per-channel value; static per-channel node features that depend on ganged multiplicity (area, second moments) cannot be built until this map is supplied."
+    },
+    "reference_geant4_timing_benchmark": {
+      "status": "BLOCKED - not started",
+      "evidence": "No Geant4 timing benchmark has been run or documented anywhere in this repo or the discovered external GCS artifacts. Required before any speedup claim (one_shot_prompt.md constraint #15)."
+    }
+  },
+  "external_artifact_discovery": {
+    "summary": "The GCS bucket already contains a COMPLETED, separate pipeline run that is NOT part of this git repository and does NOT implement the FastMC generative model described in plan.md.",
+    "location": "gs://asiop-zdc-1-zdc-reco-us-central1/runs/full-cpu-20260710-finalfix/ (resumed from gs://.../runs/full-cpu-20260710/)",
+    "what_it_does": "An inverse RECONSTRUCTION regressor: predicts truth neutron 4-momentum (energy, angle) from 195 engineered features of the hit-level detector response. This is the OPPOSITE direction of the FastMC generative task (which predicts detector response FROM 4-momentum). Models: B0_visible_sum_axis, B1_ridge_constrained (champion), M1_xgb_focus_only, M1_xgb_full_support, M2_ridge_direct_projected.",
+    "run_dates": "created 2026-07-10T14:40Z, completed 2026-07-10T14:50Z (~10 min total wall time)",
+    "champion_result": "B1_ridge_constrained: energy_relative_rmse=0.270, energy_relative_bias_mean=0.014, angular_median=26.2mrad, angular_68=39.2mrad. Two of five models (M1_xgb_*) catastrophically diverged (predictions ~1e23-1e49, marked deployable=false) -- an unexplained bug in that run, not something to trust or reuse.",
+    "test_already_unlocked": "Yes -- reports/test_unlock.json and metrics/focus_test_metrics.json show this pipeline's OWN locked test was already opened and evaluated (2026-07-10T14:49:55Z), with an explicit 'no further tuning' statement. This appears methodologically self-consistent for ITS OWN model (champion was selected on validation-only ranking before test access, matching plan.md discipline) -- it does NOT touch or compromise the FastMC generative model's locked test, since the FastMC model has not yet been trained.",
+    "source_code_availability": "NOT FOUND locally. The job's recorded source_config path (/app/configs/default.yaml) and workdir (/tmp/zdc_run, /tmp/zdc_resume) do not correspond to any file in this repository (this repo's Dockerfile only runs `python -m zdc_fastmc.sample`; there is no configs/default.yaml here). This artifact was produced by a different, uncommitted codebase pushed directly to Vertex/GCS. It cannot be verified against the coding standards required by one_shot_prompt.md (no lint/typecheck/test evidence, no committed source) and per the 'reproduced from the committed repository and manifests' completion criterion, must NOT be treated as satisfying any part of this repo's deliverables. It is useful only as corroborating evidence for the schema/geometry/vertex/energy findings above, all of which were independently re-verified against the raw ROOT file directly rather than trusted at face value.",
+    "reusable_value": "Its schema.lock.yaml branch mapping, detector-frame transform, and truth-energy-convention determination were independently reproduced above by direct inspection and can be reused with confidence. Its reconstruction-model artifacts (model.pkl files, calibration) should NOT be adopted as the frozen 'downstream reconstruction closure' pipeline required by plan.md 13.3 without its source code being committed and passing this repo's own QA gates."
+  },
+  "implementation_status": {
+    "summary": "Repository is a v0.2 executable reference scaffold (confirmed by re-running Gate A), intentionally simplified relative to the full plan.md spec, and has NEVER been run against real data.",
+    "gaps_vs_plan_md": [
+      "data.py has no raw ROOT reader for the actual myTree schema, no Zarr writer, no GCS staging, no hash-based split writer -- only a synthetic NPZ loader exists",
+      "geometry.py has no loader that derives the channel table FROM the ROOT file's position branches (only a synthetic triangular-lattice generator and a CSV loader for a CSV that does not exist)",
+      "profile_flow.py uses a diagonal logistic-normal distribution, not a full conditional normalizing flow",
+      "ecal_generator.py / hcal_generator.py use single log-normal positive-energy heads with a fixed standard-normal latent prior (no learned conditional prior/posterior VAE encoder), not the mixture-Dirichlet + learned conditional-prior/posterior spec",
+      "hcal_generator.py's MessageBlock uses unweighted binary adjacency with no edge-attribute features (no edge width/edge MLP), not the full edge-conditioned message-passing spec",
+      "evaluate.py implements 1D comparison + bootstrap + classifier AUC, but is missing: transverse moments, shower-start layer, layer correlation matrices, downstream reconstruction closure hooks, latency/throughput benchmark",
+      "no trial ledger, no split_manifest.parquet writer, no scripts/stage_data.py",
+      "vertex_job.py only validates required env vars; no actual CustomJob submission, container build/push, or checkpoint resume logic",
+      "contracts.py only covers EventCondition/ShowerBatch; missing RunMetadata, PreprocessingArtifact, CheckpointManifest, sparse ntuple output contracts"
+    ],
+    "gate_a_status": "PASS (after 1 trivial lint fix applied this session, see gate_a_repo_and_physics_utilities)"
+  },
+  "recommendation": {
+    "decision": "NO-GO for Gate B (data audit / canonical conversion) until Geant4 version, physics list, and the exact ganging map are supplied or explicitly waived by the user/supervisor.",
+    "rationale": "one_shot_prompt.md is explicit: 'Do not start training while any required item is unknown.' Of the required unknowns, schema/units/vertex/energy-semantics/geometry-ordering are now resolved by direct data inspection. Geant4 version, physics list, and the physical ganging map are NOT recoverable from the data and remain hard blockers per the plan's own risk register (Risk 3).",
+    "safe_next_step_not_blocked": "Implement the real ROOT->canonical converter (raw reader in data.py) and the data-derived geometry loader (geometry.py) against the now-fully-characterized schema, and run the Gate-B 1,000/10,000-event data QA (finite values, mass-shell, channel counts, sentinel/leakage quantification, duplicate detection) -- none of this requires the blocked items and produces the mandated artifacts/audit/data_audit.* outputs. Model training must still wait."
+  }
+}

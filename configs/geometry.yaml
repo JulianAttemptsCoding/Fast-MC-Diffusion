@@ -1,0 +1,9 @@
+ecal: {shape: [20,20], cell_cm: [3,3,7], channels: 400}
+hcal:
+  layers: 64
+  padded_channels_per_layer: 100
+  valid_channels: 6390
+  layer64_valid_channels: 90
+  sentinel_cell_id: -100
+  pitch_cm: 5.4213
+  layer_pitch_cm: 2.49
